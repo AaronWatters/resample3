@@ -22,5 +22,10 @@ setup(
             ["slice3dC.c"],
             include_dirs=[numpy.get_include()],
         ),
+        Extension(
+            "resample3.compress_labels3dC",
+            ["compress_labels3dC.c"],
+            include_dirs=[numpy.get_include()],
+        ),
     ],
 )
