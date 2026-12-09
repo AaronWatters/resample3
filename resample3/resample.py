@@ -9,50 +9,58 @@ def sample(
     input_volume: npt.ArrayLike,
     matrix: npt.ArrayLike,
     shape: Optional[Sequence[int]] = None,
+    default_value: float = 0.0
 ) -> np.ndarray:
-    """To be filled in...
+    """Transform an input volume using a given matrix producing a resampled output volume.
 
     Args:
-        input_volume: To be filled in...
-        matrix: To be filled in...
-        shape: To be filled in...
+        input_volume: The input 3D volume to be resampled.
+        matrix: The transformation matrix to apply to the input volume.
+        shape: The shape of the output volume. If None, the shape of the input volume is used.
+        default_value: The value to use for voxels outside the input volume.
 
     Returns:
-        To be filled in...
+        The resampled output volume.
     """
     input_volume = np.ascontiguousarray(input_volume)
     matrix = np.ascontiguousarray(matrix, dtype=np.float64)
     if shape is None:
         shape = input_volume.shape
     output_volume = np.empty(shape, dtype=input_volume.dtype, order="C")
-    resample3C(input_volume, output_volume, matrix, 0.0)
+    resample3C(input_volume, output_volume, matrix, default_value)
     return output_volume
 
 
 class Sampler:
-    """To be filled in..."""
+    """Class for resampling an input volume using a given transformation matrix."""
 
-    def __init__(self, input_volume: npt.ArrayLike, shape: Optional[Sequence[int]] = None) -> None:
-        """To be filled in...
+    def __init__(
+            self, 
+            input_volume: npt.ArrayLike,
+            shape: Optional[Sequence[int]] = None,
+            default_value: float = 0.0) -> None:
+        """Initialize the sampler with an input volume and optional output shape.
 
         Args:
-            input_volume: To be filled in...
-            shape: To be filled in...
+            input_volume: The input 3D volume to be resampled.
+            shape: The shape of the output volume. If None, the shape of the input volume is used.
+            default_value: The value to use for voxels outside the input volume.
         """
         self.input_volume = np.ascontiguousarray(input_volume)
         if shape is None:
             shape = self.input_volume.shape
         self.output_volume = np.empty(shape, dtype=self.input_volume.dtype, order="C")
+        self.default_value = default_value
 
     def sample(self, matrix: npt.ArrayLike) -> np.ndarray:
-        """To be filled in...
+        """Resample the input volume using the given transformation matrix.
 
         Args:
-            matrix: To be filled in...
+            matrix: The transformation matrix to apply to the input volume.
 
         Returns:
-            To be filled in...
+            The resampled output volume (modified in-place from internal array).
         """
         matrix = np.ascontiguousarray(matrix, dtype=np.float64)
-        resample3C(self.input_volume, self.output_volume, matrix, 0.0)
+        resample3C(self.input_volume, self.output_volume, matrix, self.default_value)
         return self.output_volume

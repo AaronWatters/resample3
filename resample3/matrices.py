@@ -1,4 +1,4 @@
-"""To be filled in..."""
+"""Matrix utilities for 3D transformations."""
 
 import numpy as np
 from typing import Optional, Sequence

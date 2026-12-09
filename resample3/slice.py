@@ -1,4 +1,4 @@
-"""To be filled in..."""
+"""Volume depth slicing utilities."""
 
 import numpy as np
 import numpy.typing as npt
@@ -17,14 +17,14 @@ def slice3py(
     invmatrix: np.ndarray,
     min_value: float = 0.0,
 ) -> None:
-    """To be filled in...
+    """Sample a depth slice from a 3D input volume using the given inverse matrix. Python reference implementation.
 
     Args:
-        output_matrix: To be filled in...
-        input_volume: To be filled in...
-        depth: To be filled in...
-        invmatrix: To be filled in...
-        min_value: To be filled in...
+        output_matrix: The 2D output matrix to store the sampled slice.
+        input_volume: The input 3D volume to sample from.
+        depth: The depth at which to sample the slice.
+        invmatrix: The inverse transformation matrix to apply.
+        min_value: The minimum value to use for voxels outside the input volume.
     """
     output_matrix[...] = min_value
     for i in range(output_matrix.shape[0]):
@@ -41,17 +41,17 @@ def slicepy(
     shape: Optional[Sequence[int]] = None,
     min_value: float = 0.0,
 ) -> np.ndarray:
-    """To be filled in...
+    """Sample a depth slice from a 3D input volume using the given inverse matrix. Python reference implementation.
 
     Args:
-        input_volume: To be filled in...
-        depth: To be filled in...
-        invmatrix: To be filled in...
-        shape: To be filled in...
-        min_value: To be filled in...
+        input_volume: The input 3D volume to sample from.
+        depth: The depth at which to sample the slice.
+        invmatrix: The inverse transformation matrix to apply.
+        shape: The shape of the output 2D slice. If None, the shape of the input volume's first two dimensions is used.
+        min_value: The minimum value to use for voxels outside the input volume.
 
     Returns:
-        To be filled in...
+        The sampled 2D slice.
     """
     if shape is None:
         shape = input_volume.shape[:2]
@@ -68,18 +68,18 @@ def slice(
     min_value: float = DEFAULT_MIN_VALUE,
     output_matrix: Optional[np.ndarray] = None,
 ) -> np.ndarray:
-    """To be filled in...
+    """Sample a depth slice from a 3D input volume using the given inverse matrix.
 
     Args:
-        input_volume: To be filled in...
-        depth: To be filled in...
-        invmatrix: To be filled in...
-        shape: To be filled in...
-        min_value: To be filled in...
-        output_matrix: To be filled in...
+        input_volume: The input 3D volume to sample from.
+        depth: The depth at which to sample the slice.
+        invmatrix: The inverse transformation matrix to apply.
+        shape: The shape of the output 2D slice. If None, the shape of the input volume's first two dimensions is used.
+        min_value: The minimum value to use for voxels outside the input volume.
+        output_matrix: The 2D output matrix to store the sampled slice. If None, a new matrix is created.
 
     Returns:
-        To be filled in...
+        The sampled 2D slice.
     """
     input_volume = np.ascontiguousarray(input_volume)
     invmatrix = np.ascontiguousarray(invmatrix, dtype=np.float64)
@@ -94,7 +94,7 @@ def slice(
 
 
 class Slicer:
-    """To be filled in..."""
+    """Class for sampling depth slices from a 3D input volume using a given inverse matrix."""
 
     def __init__(
         self,
@@ -102,12 +102,12 @@ class Slicer:
         shape: Optional[Sequence[int]] = None,
         min_value: float = DEFAULT_MIN_VALUE,
     ) -> None:
-        """To be filled in...
+        """Initialize the slicer with an input volume and optional output shape.
 
         Args:
-            input_volume: To be filled in...
-            shape: To be filled in...
-            min_value: To be filled in...
+            input_volume: The input 3D volume to sample from.
+            shape: The shape of the output 2D slice. If None, the shape of the input volume's first two dimensions is used.
+            min_value: The minimum value to use for voxels outside the input volume.
         """
         self.input_volume = np.ascontiguousarray(input_volume)
         self.min_value = min_value
@@ -121,15 +121,15 @@ class Slicer:
         depth: float,
         min_value: Optional[float] = None,
     ) -> np.ndarray:
-        """To be filled in...
+        """Sample a depth slice from the input volume using the given inverse matrix.
 
         Args:
-            invmatrix: To be filled in...
-            depth: To be filled in...
-            min_value: To be filled in...
+            invmatrix: The inverse transformation matrix to apply.
+            depth: The depth at which to sample the slice.
+            min_value: The minimum value to use for voxels outside the input volume. If None, the default value provided at initialization is used.
 
         Returns:
-            To be filled in...
+            The sampled 2D slice.
         """
         if min_value is None:
             min_value = self.min_value
