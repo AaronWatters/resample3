@@ -112,7 +112,18 @@ def isocolorize(
     view_matrix: npt.ArrayLike,
     shape: Optional[Sequence[int]] = None,
 ) -> np.ndarray:
-    """Isocolorize a 3D intensity volume using the C implementation."""
+    """
+    Isocolorize a 3D intensity volume at a given intensity value using the C implementation.
+
+    Parameters:
+    - input_volume: 3D numpy array of intensity values.
+    - intensity: Intensity value to isocolorize.
+    - view_matrix: 4x4 matrix defining the viewing transformation.
+    - shape: Output image shape (H, W). If None, input_volume.shape[:2] is used.
+
+    Returns:
+    - 2D RGB numpy array with shape (H, W, 3) and dtype uint8.
+    """
     input_volume = np.ascontiguousarray(input_volume)
     view_matrix = np.ascontiguousarray(view_matrix, dtype=np.float64)
     if shape is None:
@@ -164,13 +175,25 @@ class IsocolorizerPy:
 
 
 class IsoColorizer:
-    """C-backed isocolorizer with reusable output buffers."""
+    """
+    C-backed implementation of the isocolorizer.
+
+    This class reuses preallocated output and depth buffers to avoid reallocating
+    arrays on repeated calls with the same output shape.
+    """
 
     def __init__(
         self,
         input_volume: npt.ArrayLike,
         shape: Optional[Sequence[int]] = None,
     ) -> None:
+        """
+        Initialize the isocolorizer with an input volume and optional output shape.
+
+        Parameters:
+        - input_volume: 3D numpy array representing the intensity volume.
+        - shape: Output image shape (H, W). If None, input_volume.shape[:2] is used.
+        """
         self.input_volume = np.ascontiguousarray(input_volume)
         if shape is None:
             shape = self.input_volume.shape[:2]
@@ -183,6 +206,16 @@ class IsoColorizer:
         intensity: float,
         view_matrix: npt.ArrayLike,
     ) -> np.ndarray:
+        """
+        Isocolorize the input volume at the given intensity value.
+
+        Parameters:
+        - intensity: Intensity value to isocolorize.
+        - view_matrix: 4x4 numpy array representing the view transformation matrix.
+
+        Returns:
+        - 2D RGB numpy array with shape (H, W, 3) and dtype uint8.
+        """
         view_matrix = np.ascontiguousarray(view_matrix, dtype=np.float64)
         isocolorize3C(
             self.output_matrix2d,
