@@ -25,6 +25,7 @@ UINT16_MAX = np.iinfo(np.uint16).max
 
 
 def _as_uint16_volume(volume: npt.ArrayLike) -> np.ndarray:
+    """Validate and convert a label volume to contiguous uint16."""
     array = np.asarray(volume)
     if array.ndim != 3:
         raise ValueError("volume must be a 3D array")
@@ -43,6 +44,7 @@ def _as_uint16_volume(volume: npt.ArrayLike) -> np.ndarray:
 
 
 def _as_uint16_encoding(encoding: npt.ArrayLike) -> np.ndarray:
+    """Validate and convert an encoded label stream to contiguous uint16."""
     array = np.asarray(encoding)
     if array.ndim != 1:
         raise ValueError("encoding must be a 1D array")
@@ -61,14 +63,17 @@ def _as_uint16_encoding(encoding: npt.ArrayLike) -> np.ndarray:
 
 
 def encode(volume: npt.ArrayLike) -> np.ndarray:
+    """Encode a 3D label volume into RLE uint16 format."""
     return encode3dC(_as_uint16_volume(volume))
 
 
 def decode(encoding: npt.ArrayLike) -> np.ndarray:
+    """Decode an RLE uint16 stream into a 3D label volume."""
     return decode3dC(_as_uint16_encoding(encoding))
 
 
 def reference_encode(volume):
+    """Reference Python implementation of label-volume RLE encoding."""
     volume = _as_uint16_volume(volume)
     # count the number of elements needed for the encoded array
     size = reference_encode_loop(volume, count=True)
@@ -77,6 +82,7 @@ def reference_encode(volume):
     return encoded
 
 def reference_encode_loop(volume, encoded=None, count=False):
+    """Internal loop used to count or fill the reference RLE encoding."""
     size = 0
     shape = volume.shape
     if count:
@@ -116,6 +122,7 @@ def reference_encode_loop(volume, encoded=None, count=False):
     return encoded
 
 def reference_decode(encoded):
+    """Reference Python implementation of label-volume RLE decoding."""
     encoded = _as_uint16_encoding(encoded)
     shape = encoded[0:3]
     volume = np.zeros(shape, dtype=np.uint16)
