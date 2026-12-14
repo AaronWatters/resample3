@@ -27,5 +27,10 @@ setup(
             ["compress_labels3dC.c"],
             include_dirs=[numpy.get_include()],
         ),
+        Extension(
+            "resample3.isocolorize3dC",
+            ["isocolorize3dC.c"],
+            include_dirs=[numpy.get_include()],
+        ),
     ],
 )

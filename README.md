@@ -9,6 +9,7 @@ Special purpose python extension for resampling and projecting volume data.
 - `maximize.py` (`maximize`, `Maximizer`): create a 2D maximum-value projection from a 3D volume.
 - `extrude.py` (`extrude`, `Extruder`): project a 3D volume to 2D and also return per-pixel depth values.
 - `slice.py` (`slice`, `Slicer`, `slicepy`, `slice3py`): extract depth-indexed 2D slices from a 3D volume using an inverse transform.
+- `isocolorize.py` (`isocolorize`, `IsoColorizer`): create 2D RGB isosurface-style projections at a selected intensity.
 - `matrices.py`: build and apply affine matrices (scale, translation, rotation, and projection helpers).
 - `compress_labels.py` (`encode`, `decode`): run-length encode/decode 3D label volumes into compact `uint16` arrays.
 
