@@ -4,10 +4,23 @@ import H5Gizmos as gz
 from resample3 import matrices
 from resample3.isocolorize import IsoColorizer
 
+def load_npz(fn):
+    """
+    Load a volume from a numpy npz file.
+    """
+    data = np.load(fn)
+    # look for the first 3d volume in the file
+    for key in data.keys():
+        ar = data[key]
+        if hasattr(ar, "shape") and len(ar.shape) == 3:
+            return ar
+    raise ValueError(f"No 3D volume found in {fn}")
+
 npz_path = "labels_and_image.npz"
+npz_path = "vis_male.npz"
 try:
-    data = np.load(npz_path)
-    input_volume = data["img"]
+    #data = np.load(npz_path)
+    input_volume = load_npz(npz_path)
 except FileNotFoundError as exc:
     raise RuntimeError(f"Could not find demo input file: {npz_path}") from exc
 except KeyError as exc:
@@ -22,10 +35,11 @@ class IsocolorizeDemo:
         self.width = width
         self.rescale = rescale
         max_dimension = max(input_volume.shape)
-        self.output_size = output_size = int(max_dimension / rescale)
+        self.output_size = output_size =800 #int(max_dimension / rescale)
         self.plane_shape = plane_shape = (output_size,) * 2
         self.isocolorizer = IsoColorizer(input_volume, plane_shape)
-        self.scales = (10, 1, 1)
+        #self.scales = (10, 1, 1)
+        self.scales = (1, 1, 1.5)
         self.matrix = matrices.projection_matrix(
             self.input_volume.shape, plane_shape, self.scales
         )
