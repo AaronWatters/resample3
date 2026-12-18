@@ -69,11 +69,11 @@ def isocolorizepy(
                     grad /= norm
                 color = ((grad + 1) * 0.5 * 255).astype(np.uint8)
                 proj_pos = apply_matrix_to_vector(view_matrix, (i, j, k))
-                x, y, z = proj_pos
-                x = int(round(x))
-                y = int(round(y))
+                h, w, z = proj_pos
+                h = int(round(h))
+                w = int(round(w))
                 # skip if the projected position is outside the image bounds
-                if not (0 <= x < W and 0 <= y < H):
+                if not (0 <= h < H and 0 <= w < W):
                     continue
                 # compute the H/W image of the projected voxel corners
                 Hmin = Wmin = Hmax = Wmax = None
@@ -84,15 +84,15 @@ def isocolorizepy(
                             jj = j + dj
                             kk = k + dk
                             proj_pos = apply_matrix_to_vector(view_matrix, (ii, jj, kk))
-                            x, y, z0 = proj_pos
+                            h0, w0, z0 = proj_pos
                             if Hmin is None:
-                                Hmin = Hmax = y
-                                Wmin = Wmax = x
+                                Hmin = Hmax = h0
+                                Wmin = Wmax = w0
                             else:
-                                Hmin = min(Hmin, y)
-                                Hmax = max(Hmax, y)
-                                Wmin = min(Wmin, x)
-                                Wmax = max(Wmax, x)
+                                Hmin = min(Hmin, h0)
+                                Hmax = max(Hmax, h0)
+                                Wmin = min(Wmin, w0)
+                                Wmax = max(Wmax, w0)
                 Hmin = np.floor(Hmin).astype(int)
                 Hmax = np.ceil(Hmax).astype(int)
                 Wmin = np.floor(Wmin).astype(int)

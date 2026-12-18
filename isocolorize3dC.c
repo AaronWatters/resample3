@@ -94,17 +94,17 @@ static void isocolorize_##SUFFIX(                                               
                 const uint8_t color1 = (uint8_t)fmin(fmax((gy + 1.0) * 127.5, 0.0), 255.0); \
                 const uint8_t color2 = (uint8_t)fmin(fmax((gz + 1.0) * 127.5, 0.0), 255.0); \
                                                                                       \
-                double projected_x, projected_y, projected_z;                         \
+                double projected_h, projected_w, projected_z;                         \
                 if (!project_point(                                                   \
                         view_matrix,                                                  \
                         (double)i, (double)j, (double)k,                              \
-                        &projected_x, &projected_y, &projected_z)) {                  \
+                        &projected_h, &projected_w, &projected_z)) {                  \
                     continue;                                                         \
                 }                                                                     \
-                const long pixel_x = (long)nearbyint(projected_x);                    \
-                const long pixel_y = (long)nearbyint(projected_y);                    \
-                if (pixel_x < 0 || pixel_x >= output_dim1                             \
-                    || pixel_y < 0 || pixel_y >= output_dim0) {                       \
+                const long pixel_h = (long)nearbyint(projected_h);                    \
+                const long pixel_w = (long)nearbyint(projected_w);                    \
+                if (pixel_h < 0 || pixel_h >= output_dim0                             \
+                    || pixel_w < 0 || pixel_w >= output_dim1) {                       \
                     continue;                                                         \
                 }                                                                     \
                                                                                       \
@@ -113,24 +113,24 @@ static void isocolorize_##SUFFIX(                                               
                 for (npy_intp di = 0; di <= 1; di++) {                                \
                     for (npy_intp dj = 0; dj <= 1; dj++) {                            \
                         for (npy_intp dk = 0; dk <= 1; dk++) {                        \
-                            double corner_x, corner_y, corner_z;                       \
+                            double corner_h, corner_w, corner_z;                       \
                             if (!project_point(                                       \
                                     view_matrix,                                      \
                                     (double)(i + di),                                 \
                                     (double)(j + dj),                                 \
                                     (double)(k + dk),                                 \
-                                    &corner_x, &corner_y, &corner_z)) {               \
+                                    &corner_h, &corner_w, &corner_z)) {               \
                                 continue;                                             \
                             }                                                         \
                             if (first_corner) {                                       \
-                                h_min = h_max = corner_y;                             \
-                                w_min = w_max = corner_x;                             \
+                                h_min = h_max = corner_h;                             \
+                                w_min = w_max = corner_w;                             \
                                 first_corner = 0;                                     \
                             } else {                                                  \
-                                if (corner_y < h_min) h_min = corner_y;               \
-                                if (corner_y > h_max) h_max = corner_y;               \
-                                if (corner_x < w_min) w_min = corner_x;               \
-                                if (corner_x > w_max) w_max = corner_x;               \
+                                if (corner_h < h_min) h_min = corner_h;               \
+                                if (corner_h > h_max) h_max = corner_h;               \
+                                if (corner_w < w_min) w_min = corner_w;               \
+                                if (corner_w > w_max) w_max = corner_w;               \
                             }                                                         \
                         }                                                             \
                     }                                                                 \
