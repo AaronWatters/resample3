@@ -148,6 +148,35 @@ def rotation_matrix_x(angle_radians: float) -> np.ndarray:
 CUBE_DIAMETER = np.sqrt(3)
 DEFAULT_SCALING = 1/CUBE_DIAMETER
 
+def center_transform(
+    from_shape3d: Sequence[float],
+    toshape3d: Sequence[float],
+    uncentered_transform: np.ndarray,
+) -> np.ndarray:
+    """Center source coordinates, apply transform, then shift to target center.
+
+    Args:
+        from_shape3d: Source 3D shape (depth, height, width).
+        toshape3d: Target 3D shape (depth, height, width).
+        uncentered_transform: Transform to apply between center shifts.
+
+    Returns:
+        4x4 transformation matrix with source/target centering applied.
+    """
+    from_shape3d = np.asarray(from_shape3d, dtype=np.float64)
+    toshape3d = np.asarray(toshape3d, dtype=np.float64)
+    if from_shape3d.shape != (3,):
+        raise ValueError(f"from_shape3d must be a 3-element shape tuple, got {from_shape3d}")
+    if toshape3d.shape != (3,):
+        raise ValueError(f"toshape3d must be a 3-element shape tuple, got {toshape3d}")
+    if uncentered_transform.shape != (4, 4):
+        raise ValueError(
+            f"uncentered_transform must be a 4x4 matrix, got shape {uncentered_transform.shape}"
+        )
+    to_center3d = translation_matrix(*(toshape3d / 2))
+    to_origin3d = translation_matrix(*(-from_shape3d / 2))
+    return to_center3d @ uncentered_transform @ to_origin3d
+
 def projection_matrix(
     from_shape3d: Sequence[float],
     to_shape2d: Sequence[float],
@@ -171,21 +200,86 @@ def projection_matrix(
     """
     from_shape3d = np.asarray(from_shape3d, dtype=np.float64)
     to_shape2d = np.asarray(to_shape2d, dtype=np.float64)
+    scale = scaling_matrix(from_shape3d, to_shape2d, scales)
+    rotate_x = rotation_matrix_x(rx)
+    rotate_y = rotation_matrix_y(ry)
+    rotate_z = rotation_matrix_z(rz)
+    uncentered_transform = rotate_x @ rotate_y @ rotate_z @ scale
+    to_shape3d = np.array([to_shape2d[0], to_shape2d[1], 0], dtype=np.float64)
+    result = center_transform(from_shape3d, to_shape3d, uncentered_transform)
+    return result
+
+def scaling_matrix(
+        from_shape3d: Sequence[float], 
+        to_shape2d: Sequence[float],
+        scales: Optional[Sequence[float]] = None,
+) -> np.ndarray:
+    from_shape3d = np.asarray(from_shape3d, dtype=np.float64)
+    to_shape2d = np.asarray(to_shape2d, dtype=np.float64)
     if from_shape3d.shape != (3,):
         raise ValueError(f"from_shape3d must be a 3-element shape tuple, got {from_shape3d}")
     if to_shape2d.shape != (2,):
         raise ValueError(f"to_shape2d must be a 2-element shape tuple, got {to_shape2d}")
     scale_ratio = min(to_shape2d / from_shape3d[:2])
     if scales is None:
-        scale = scale_matrix(DEFAULT_SCALING * scale_ratio)
-    else:
-        scales = np.asarray(scales, dtype=np.float64)
-        scale = scale_matrix(*(scales * scale_ratio))
-    to_center2d = translation_matrix(to_shape2d[0] / 2, to_shape2d[1] / 2, 0)
-    #scaled_from_shape3d = apply_matrix_to_vector(scale, from_shape3d)
-    to_origin3d = translation_matrix(*(-from_shape3d/2))
-    rotate_x = rotation_matrix_x(rx)
-    rotate_y = rotation_matrix_y(ry)
-    rotate_z = rotation_matrix_z(rz)
-    result = to_center2d @ rotate_x @ rotate_y @ rotate_z @ scale @ to_origin3d
-    return result
+        scales = [1, 1, 1]
+    scales = np.asarray(scales, dtype=np.float64)
+    return scale_matrix(*(scales * scale_ratio))
+
+class RotationTracker:
+
+    def __init__(
+        self,
+        from_shape3d: Sequence[float],
+        to_shape2d: Sequence[float],
+        scales: Optional[Sequence[float]] = None,
+        rx: float = 0.0,
+        ry: float = 0.0,
+        rz: float = 0.0,
+        zoom_sensitivity: float = 0.0015,
+    ):
+        self.from_shape3d = from_shape3d
+        self.to_shape2d = to_shape2d
+        if scales is None:
+            scales = [1, 1, 1]
+        self.scales = np.asarray(scales, dtype=np.float64)
+        scale = scaling_matrix(from_shape3d, to_shape2d, scales)
+        self.rx = rx
+        self.ry = ry
+        self.rz = rz
+        self.zoom_sensitivity = zoom_sensitivity
+
+        self.uncentered_transform = (
+            rotation_matrix_x(rx) @ 
+            rotation_matrix_y(ry) @ 
+            rotation_matrix_z(rz) @ 
+            scale
+        )
+
+    def matrix(self) -> np.ndarray:
+        return self.delta_matrix(0, 0)
+
+    def uncentered_delta_matrix(
+        self, drx: float, dry: float, zoom_pixels: float = 0.0
+    ) -> np.ndarray:
+        uncentered = self.uncentered_transform
+        if zoom_pixels:
+            zoom_factor = np.exp(-zoom_pixels * self.zoom_sensitivity)
+            # clamp zoom factor to avoid numerical issues
+            zoom_factor = np.clip(zoom_factor, 0.25, 4.0)
+            uncentered = np.diag([zoom_factor, zoom_factor, zoom_factor, 1.0]) @ uncentered
+        if drx:
+            uncentered = rotation_matrix_x(drx) @ uncentered
+        if dry:
+            uncentered = rotation_matrix_y(dry) @ uncentered
+        return uncentered
+
+    def delta_matrix(self, drx: float, dry: float, zoom_pixels: float = 0.0) -> np.ndarray:
+        uncentered = self.uncentered_delta_matrix(drx, dry, zoom_pixels)
+        to_shape3d = np.array([self.to_shape2d[0], self.to_shape2d[1], 0], dtype=np.float64)
+        result = center_transform(self.from_shape3d, to_shape3d, uncentered)
+        #("Centered delta matrix:", result)
+        return result
+
+    def update(self, drx = 0.0, dry: float = 0.0, zoom_pixels: float = 0.0) -> None:
+        self.uncentered_transform = self.uncentered_delta_matrix(drx, dry, zoom_pixels)
