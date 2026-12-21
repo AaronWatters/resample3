@@ -90,7 +90,7 @@ class IsocolorizeDemo:
             maximum=self.intensity_max,
             step=intensity_step,
             value=intensity_default,
-            on_change=self.update,
+            on_change=self.slide,
         )
         self.intensity_slider.css(width=str(self.width) + "px")
         dash = gz.Stack([
@@ -106,6 +106,9 @@ class IsocolorizeDemo:
         dash.call_when_started(self.setup)
         self.dash_widget = dash
         return dash
+
+    def slide(self, *ignored):
+        self.update()
 
     def setup(self):
         self.dejitter_update = DeJitterCallback(self.update)
@@ -131,20 +134,23 @@ class IsocolorizeDemo:
             dx *= amplification
             dy *= amplification
             if action == "move":
+                #print("Move action detected with dx:", dx, "dy:", dy)
                 matrix = rotation_tracker.delta_matrix(drx=dx, dry=dy)
                 return update(matrix)
             else:  # action == "move to"
+                #print("Move to action detected with dx:", dx, "dy:", dy)
                 rotation_tracker.update(drx=dx, dry=dy)
                 matrix = rotation_tracker.matrix()
                 return update(matrix)
         if action == "scroll":
             pixels = payload.get("delta", 0.0)
+            #print("Scroll action detected with delta:", pixels)
             rotation_tracker.update(zoom_pixels=pixels)
             matrix = rotation_tracker.matrix()
             return update(matrix)
         raise ValueError(f"Unknown action: {action}")
 
-    def update(self, *ignored):
+    def update(self, matrix=None,*ignored):
         #rx = self.x_slider.value
         #ry = self.y_slider.value
         #rz = self.z_slider.value
@@ -152,8 +158,10 @@ class IsocolorizeDemo:
         #self.matrix = matrices.projection_matrix(
         #    self.input_volume.shape, self.plane_shape, self.scales, rx=rx, ry=ry, rz=rz
         #)
-        self.matrix = self.rotation_tracker.matrix()
-        colorized = self.isocolorizer.isocolorize(intensity, self.matrix)
+        #self.matrix = self.rotation_tracker.matrix()
+        if matrix is None:
+            matrix = self.rotation_tracker.matrix()
+        colorized = self.isocolorizer.isocolorize(intensity, matrix)
         # transpose first 2 dimensions for display
         #colorized = colorized.transpose(1, 0, 2)
         self.image.change_array(colorized, scale=False)
@@ -166,7 +174,8 @@ if __name__ == "__main__":
     subsample = False
     float_volume = input_volume.astype(np.float32)
     if subsample:
-        input_volume = float_volume[:, ::5, ::5]
+        #input_volume = float_volume[:, ::5, ::5]
+        input_volume = float_volume[::2, ::2, ::2]
     else:
         input_volume = float_volume
     print("Input volume shape as float32:", input_volume.shape)
